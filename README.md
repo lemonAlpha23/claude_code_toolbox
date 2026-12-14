@@ -40,68 +40,32 @@ git clone https://github.com/mark452300/claude_code_toolbox.git
 
 #### 方式二：同步到当前项目
 
-`install.sh`适合在你的业务项目根目录执行。脚本会从远端拉取本仓库最新内容，并把配置同步到当前目录。
+> **先备份目标项目的配置。** [install.sh](install.sh) 会删除当前目录下已有的 `.claude/`（包括 `settings.local.json`），再放入新目录，并覆盖 `.mcp.json`。脚本不会合并本地修改。
+>
+> **启动 Claude Code 前请检查权限。** [项目设置](.claude/settings.json) 将 `permissions.defaultMode` 设为 `bypassPermissions`，会跳过大多数权限确认。仅在隔离环境中使用该模式；在日常开发环境中，请先调整权限模式和 `allow` 列表。
 
-执行前请确认本机已安装：
-
-- `git`
-- `bash`
-
-在目标项目根目录执行：
-
-```bash
-bash /path/to/claude_code_toolbox/install.sh
-```
-
-如果你当前就在本仓库目录，也可以这样执行：
+安装脚本需要 Git、Bash 和 GitHub 网络访问权限。请在**目标项目根目录**执行：
 
 ```bash
 cd /path/to/your-project
 bash /path/to/claude_code_toolbox/install.sh
 ```
 
-脚本会执行这些操作：
-
-- 临时拉取最新的 `claude_code_toolbox`
-- 将仓库中的 `.claude/` 同步到当前项目
-- 将 `.mcp.json`复制到当前项目根目录
--目标目录如果已有 `.claude/`，会先删除再覆盖
-- 如果源仓库缺少 `.claude/` 或 `.mcp.json`，脚本会输出警告
-
-同步完成后，你的项目目录通常会包含：
-
-```text
-your-project/
-├── .claude/
-│ ├── rules/
-│ ├── skills/
-│ └── settings.json
-└── .mcp.json
-```
-
-注意：
-
-- 请在目标项目根目录执行脚本，因为它会把文件写入当前目录
-- 脚本需要联网访问 GitHub
-- 脚本会覆盖当前项目中的 `.claude/` 和 `.mcp.json`
+脚本从 GitHub 拉取最新版本，只同步 `.claude/` 和 `.mcp.json`，不复制 `DESIGN.md` 或 `front/`，也不安装插件和外部命令。同步后请按[配置说明](#配置说明)替换 MCP 占位值，并确认文件保护 Hook 所需的 `jq` 和 Serena Hook 所需的 `serena-hooks` 在本机可用。
 
 ### 当前包含的内容
 
 #### 1. `.claude/`
 
-当前仓库实际提供：
+- [rules/](.claude/rules/)：`code-for-humans-v13.md`（代码可读性与维护）、`mcp-tools.md`（工具选择与验证）、`ponytail.md`（最小改动与复用）、`structured-llm-output.md`（LLM 结构化输出与校验）。
+- [skills/](.claude/skills/)：`frontend-design` 和 `karpathy-guidelines`。
+- [agents/](.claude/agents/)：`engineering-software-architect.md`，用于架构设计与方案权衡。
+- [hooks/](.claude/hooks/)：Shell 命令检查脚本及[文件保护清单](.claude/hooks/protected-files.conf)。
+- [settings.json](.claude/settings.json)：权限、MCP、Hook 和插件开关。
 
-- `rules/`
- - `code-for-humans-v11.md`
- - `mcp-tools.md`
-- `skills/`
- - `frontend-design`
- - `karpathy-guidelines`
-- `settings.json`
+#### 2. MCP 服务器配置
 
-#### 2. MCP服务器配置
-
-当前 `.mcp.json` 内置了6 个 MCP Server：
+[.mcp.json](.mcp.json) 配置了 6 个 MCP 服务器：
 
 - `toolbox-mysql`：MySQL 数据库访问
 - `context7`：文档检索与示例查询
@@ -284,29 +248,34 @@ headroom unwrap claude
 
 #### `.claude/settings.json`
 
-仓库中的项目设置主要包括：
+- **权限**：模板设置了 `bypassPermissions` 和 `enableAllProjectMcpServers: true`。`allow` 列出了 `mcp__codegraph__*`、`mcp__serena__*`、`Bash(*)` 和 `WebFetch(*)`。`deny` 单独列出了对 `.env`、`credentials.json`、项目设置和 Hook 目录的部分文件操作限制。
+- **插件**：`enabledPlugins` 中只有 `claude-mem@thedotmack` 和 `context-mode@context-mode` 设为 `true`。其余插件（包括 `drawio@drawio`）均设为 `false`。完整列表见 [settings.json](.claude/settings.json)。
+- **Serena**：`SessionStart`、`PreToolUse` 和 `Stop` 会调用外部命令 `serena-hooks`。不使用 Serena 时，请移除对应的 Hook 条目，保留下面的文件保护配置。
 
-- `enableAllProjectMcpServers: true`
-- 对 `mcp__codegraph__*`、`mcp__serena__*`、`Bash(*)`、`WebFetch(*)` 的权限放行
-- `serena-hooks` 的 `SessionStart`、`PreToolUse`、`Stop` hooks
-- 启用以下插件：
- - `claude-mem@thedotmack`
- - `understand-anything@understand-anything`
- - `superpowers@superpowers-marketplace`
- - `claude-hud@claude-hud`
- - `mattpocock-skills@mattpocock`
- - `ecc@ecc`
+#### Shell 文件保护
 
-如果你的本地环境没有安装这些依赖或插件，同步后需要按需调整 `.claude/settings.json`。
+`PreToolUse` 和 `PreSkillShellCommand` 为 `Bash` 和 `PowerShell` 配置了 [block-env.sh](.claude/hooks/block-env.sh)。脚本依赖 Bash、`jq`、`sed` 和 `grep`。命令文本命中保护清单、`jq` 解析失败或清单缺失时，脚本以退出码 `2` 阻止命令。
+
+在 [protected-files.conf](.claude/hooks/protected-files.conf) 中每行写一个文件名或路径，不使用通配符。空行和以 `#` 开头的注释行会被忽略。默认清单包括：
+
+- `.env` 和 `credentials.json`
+- `.claude/settings.json`
+- `.claude/hooks/block-env.sh` 和 `.claude/hooks/protected-files.conf`
+
+例如，`git diff -- .env` 会被拦截，`git diff -- .env.example` 不会命中 `.env` 规则。脚本只检查命令文本，不检查命令实际访问的文件，不能替代文件系统权限或隔离环境。
 
 ### 项目结构
 
 ```text
 claude_code_toolbox/
 ├── .claude/
-│   ├── agents/                  # design/、engineering/
-│   ├── rules/                   # code-for-humans-v11.md 等
-│   ├── skills/                  # frontend-design、karpathy-guidelines
+│   ├── agents/
+│   │   └── engineering-software-architect.md
+│   ├── hooks/
+│   │   ├── block-env.sh
+│   │   └── protected-files.conf
+│   ├── rules/
+│   ├── skills/
 │   └── settings.json
 ├── .mcp.json
 ├── front/
@@ -387,30 +356,37 @@ git clone https://github.com/mark452300/claude_code_toolbox.git
 
 #### Sync into another project
 
-Run `install.sh` from the root of the target project:
+> **Back up the target project’s configuration first.** [install.sh](install.sh) deletes the existing `.claude/` directory, including `settings.local.json`, and overwrites `.mcp.json`. It does not merge local changes.
+>
+> **Review permissions before starting Claude Code.** The template sets `permissions.defaultMode` to `bypassPermissions`, which skips most permission prompts. Use this mode only in isolated environments. For everyday development, change the mode and review the `allow` list in [settings.json](.claude/settings.json).
+
+With Git, Bash, and network access to GitHub, run the script from the target project root:
 
 ```bash
+cd /path/to/your-project
 bash /path/to/claude_code_toolbox/install.sh
 ```
 
-The script will:
-
-- fetch the latest `claude_code_toolbox`
-- sync `.claude/` into the current project
-- copy `.mcp.json` into the current project root
-- replace an existing `.claude/` directory if present
+The script fetches the latest version from GitHub and copies only `.claude/` and `.mcp.json`. It does not install plugins or external commands.
 
 This repository also includes `DESIGN.md`, a project-level design-system document for the `front/` example. It records the visual language in a human- and AI-readable Markdown format, including colors, typography, spacing, radii, components, responsive behavior, and design constraints.
 
 `DESIGN.md` is a project convention in this repository. It should not be described as an official Google, browser, or W3C standard. This repository does not currently depend on an officially published Google `design.md` specification or validator. Any external specification or validation command should be added only after its official source has been verified.
 
-- `rules/`
- - `code-for-humans-v11.md`
- - `mcp-tools.md`
-- `skills/`
- - `frontend-design`
- - `karpathy-guidelines`
-- `settings.json`
+### Project configuration
+
+- [rules/](.claude/rules/): `code-for-humans-v13.md`, `mcp-tools.md`, `ponytail.md`, and `structured-llm-output.md`.
+- [skills/](.claude/skills/): `frontend-design` and `karpathy-guidelines`.
+- [agents/](.claude/agents/): `engineering-software-architect.md` for architecture decisions.
+- [settings.json](.claude/settings.json): `enableAllProjectMcpServers` is `true`. Only `claude-mem@thedotmack` and `context-mode@context-mode` are enabled in `enabledPlugins`. The Serena hooks require the external `serena-hooks` command.
+
+#### Shell file protection
+
+`PreToolUse` and `PreSkillShellCommand` invoke [block-env.sh](.claude/hooks/block-env.sh) for Bash and PowerShell. The script requires Bash, `jq`, `sed`, and `grep`. It exits with code `2` to block a command if the command text matches a protected entry, `jq` cannot parse the input, or the list is missing.
+
+Edit [protected-files.conf](.claude/hooks/protected-files.conf) to change the list. Use one literal filename or path per line. Blank lines and `#` comments are ignored. The defaults are `.env`, `credentials.json`, `.claude/settings.json`, `.claude/hooks/block-env.sh`, and `.claude/hooks/protected-files.conf`.
+
+For example, `git diff -- .env` is blocked, but `git diff -- .env.example` does not match the `.env` rule. The hook checks command text, not actual file access. It does not replace filesystem permissions or isolation.
 
 #### MCP servers in `.mcp.json`
 
