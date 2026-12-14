@@ -1,39 +1,46 @@
 {
   "permissions": {
-    "defaultMode": "bypassPermissions",
-    "skipDangerousModePermissionPrompt": true,
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
+    "defaultMode": "auto",
     "allow": [
       "mcp__codegraph__*",
       "mcp__serena__*",
-      "Bash(*)",
       "WebFetch(*)"
     ],
     "deny": [
-      "Read(**/.env)",
-      "Edit(**/.env)",
-      "Write(**/.env)",
-      "Edit(.claude/settings.json)",
-      "Write(.claude/settings.json)",
-      "Edit(.claude/hooks/**)",
-      "Write(.claude/hooks/**)",
-      "Read(**/credentials.json)",
-      "Edit(**/credentials.json)"
+      "Read(change it for example:   ./digital-human-workbench-api/.env)",
+      "Edit(change it for example:   ./digital-human-workbench-api/.env)",
+      "Edit(.claude/settings.json)"
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "credentials": {
+      "files": [
+        {
+          "path": "change it for example:   ./digital-human-workbench-api/.env",
+          "mode": "deny"
+        },
+        {
+          "path": "change it for example:   ./digital-human-workbench-api/credentials.json",
+          "mode": "deny"
+        }
+      ]
+    },
+    "filesystem": {
+      "denyWrite": [
+        "change it for example:   ./digital-human-workbench-api/.env",
+        "change it for example:   ./digital-human-workbench-api/credentials.json"
+      ]
+    }
   },
   "enableAllProjectMcpServers": true,
   "hooks": {
     "PreToolUse": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-env.sh",
-            "args": [],
-            "onFailure": "block"
-          }
-        ]
-      },
       {
         "matcher": "",
         "hooks": [
@@ -49,19 +56,6 @@
           {
             "type": "command",
             "command": "serena-hooks auto-approve --client=claude-code"
-          }
-        ]
-      }
-    ],
-    "PreSkillShellCommand": [
-      {
-        "matcher": "Bash|PowerShell",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-env.sh",
-            "args": [],
-            "onFailure": "block"
           }
         ]
       }
