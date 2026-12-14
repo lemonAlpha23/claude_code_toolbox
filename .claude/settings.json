@@ -1,17 +1,39 @@
 {
   "permissions": {
+    "defaultMode": "bypassPermissions",
+    "skipDangerousModePermissionPrompt": true,
     "allow": [
       "mcp__codegraph__*",
       "mcp__serena__*",
       "Bash(*)",
       "WebFetch(*)"
     ],
-    "defaultMode": "bypassPermissions",
-    "skipDangerousModePermissionPrompt": true
+    "deny": [
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Write(**/.env)",
+      "Edit(.claude/settings.json)",
+      "Write(.claude/settings.json)",
+      "Edit(.claude/hooks/**)",
+      "Write(.claude/hooks/**)",
+      "Read(**/credentials.json)",
+      "Edit(**/credentials.json)"
+    ]
   },
   "enableAllProjectMcpServers": true,
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-env.sh",
+            "args": [],
+            "onFailure": "block"
+          }
+        ]
+      },
       {
         "matcher": "",
         "hooks": [
@@ -27,6 +49,19 @@
           {
             "type": "command",
             "command": "serena-hooks auto-approve --client=claude-code"
+          }
+        ]
+      }
+    ],
+    "PreSkillShellCommand": [
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-env.sh",
+            "args": [],
+            "onFailure": "block"
           }
         ]
       }
@@ -56,13 +91,13 @@
   },
   "enabledPlugins": {
     "claude-mem@thedotmack": true,
-    "understand-anything@understand-anything": true,
-    "superpowers@superpowers-marketplace": true,
-    "claude-hud@claude-hud": true,
-    "mattpocock-skills@mattpocock": true,
-    "ecc@ecc": true,
-    "i-have-adhd@i-have-adhd": true,
+    "understand-anything@understand-anything": false,
+    "superpowers@superpowers-marketplace": false,
+    "claude-hud@claude-hud": false,
+    "mattpocock-skills@mattpocock": false,
+    "ecc@ecc": false,
+    "i-have-adhd@i-have-adhd": false,
     "context-mode@context-mode": true,
-    "drawio@drawio": true
+    "drawio@drawio": false
   }
 }
