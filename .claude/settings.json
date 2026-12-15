@@ -6,12 +6,15 @@
     "allow": [
       "mcp__codegraph__*",
       "mcp__serena__*",
-      "WebFetch(*)"
+      "WebFetch"
     ],
     "deny": [
       "Read(change it for example:   ./digital-human-workbench-api/.env)",
       "Edit(change it for example:   ./digital-human-workbench-api/.env)",
       "Edit(.claude/settings.json)"
+    ],
+    "ask": [
+      "Bash(git push *)"
     ]
   },
   "sandbox": {
@@ -34,7 +37,8 @@
     "filesystem": {
       "denyWrite": [
         "change it for example:   ./digital-human-workbench-api/.env",
-        "change it for example:   ./digital-human-workbench-api/credentials.json"
+        "change it for example:   ./digital-human-workbench-api/credentials.json",
+        "./.claude/settings.json"
       ]
     }
   },
