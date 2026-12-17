@@ -14,7 +14,8 @@
     "deny": [
       "Read(change it for example:   ./digital-human-workbench-api/.env)",
       "Edit(change it for example:   ./digital-human-workbench-api/.env)",
-      "Edit(.claude/settings.json)"
+      "Read(/.claude/settings.json)",
+      "Edit(/.claude/settings.json)"
     ],
     "ask": [
       "Bash(git push *)"
