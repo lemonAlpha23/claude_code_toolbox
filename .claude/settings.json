@@ -1,5 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "GITLAB_TOKEN": "change it for example:   <your_gitlab_token>"
+  },
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
@@ -22,26 +25,25 @@
     "failIfUnavailable": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false,
-    "credentials": {
-      "files": [
-        {
-          "path": "change it for example:   ./digital-human-workbench-api/.env",
-          "mode": "deny"
-        },
-        {
-          "path": "change it for example:   ./digital-human-workbench-api/credentials.json",
-          "mode": "deny"
-        }
-      ]
+    "network": {
+      "allowedDomains": [
+        " change it for example:   huajuan.com"
+      ],
+      "tlsTerminate": {}
     },
-    "filesystem": {
-      "denyWrite": [
-        "change it for example:   ./digital-human-workbench-api/.env",
-        "change it for example:   ./digital-human-workbench-api/credentials.json",
-        "./.claude/settings.json"
+    "credentials": {
+      "envVars": [
+        {
+          "name": "GITLAB_TOKEN",
+          "mode": "mask",
+          "injectHosts": [
+            " change it for example:   huajuan.com"
+          ]
+        }
       ]
     }
   },
+  "outputStyle": "Concise",
   "enableAllProjectMcpServers": true,
   "hooks": {
     "PreToolUse": [
