@@ -46,6 +46,7 @@
   },
   "outputStyle": "Concise",
   "enableAllProjectMcpServers": true,
+  "skipDangerousModePermissionPrompt": true,
   "hooks": {
     "PreToolUse": [
       {
